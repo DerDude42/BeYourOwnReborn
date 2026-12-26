@@ -584,6 +584,15 @@ const UPGRADE_CONFIG = [
         info: () => `Level ${upgradeLevel("purse")}/6 · max. Gold ${resMax("money")}`
     },
     {
+        id: "pantry",
+        name: "Vorratskammer ausbauen",
+        desc: "+10 max. Essen pro Level. So hält dein Vorrat länger.",
+        costs: [ { money: 10 }, { money: 18 }, { money: 30 }, { money: 45 }, { money: 65 } ],
+        maxLevel: 5,
+        effects: { maxFood: 10 },
+        info: () => `Level ${upgradeLevel("pantry")}/5 · max. Essen ${resMax("food")}`
+    },
+    {
         id: "mind",
         name: "Geist trainieren",
         desc: "Trainiert deinen Geist. Auf Level 5 schaltet er die Meditation frei.",
