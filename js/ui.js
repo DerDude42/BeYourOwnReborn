@@ -30,14 +30,29 @@ function netRate(key) {
     return r;
 }
 
+const RES_ABBR = { health: "GES", energy: "ENE", money: "GLD", fame: "RUH", food: "ESS", mana: "MAN", knowledge: "WIS" };
+
+function setupResToggle() {
+    const hdr = document.querySelector('header'), btn = document.getElementById('res-toggle');
+    let open = false;
+    try { open = localStorage.getItem('resExpanded') === '1'; } catch (e) {}
+    const apply = () => { hdr.classList.toggle('expanded', open); btn.textContent = open ? "‹" : "›"; btn.setAttribute('aria-expanded', open); };
+    btn.addEventListener('click', () => { open = !open; try { localStorage.setItem('resExpanded', open ? '1' : '0'); } catch (e) {} apply(); });
+    apply();
+}
+
 function buildUI() {
+    setupResToggle();
     // Ressourcen-Anzeige oben
     const resBar = document.getElementById('resource-bar');
     resBar.textContent = "";
     for (const [key, cfg] of Object.entries(RESOURCE_CONFIG)) {
         const box = document.createElement('div');
         box.className = 'res-box';
-        box.appendChild(document.createTextNode(`${cfg.name}: `));
+        const ab = document.createElement('span'); ab.className = 'res-ab'; ab.textContent = (RES_ABBR[key] || cfg.name.slice(0, 3).toUpperCase()) + " ";
+        const full = document.createElement('span'); full.className = 'res-full'; full.textContent = cfg.name + ": ";
+        box.title = cfg.name;
+        box.appendChild(ab); box.appendChild(full);
         const valueSpan = document.createElement('span');
         box.appendChild(valueSpan);
         resBar.appendChild(box);
@@ -130,6 +145,7 @@ function updateUI() {
         const current = Math.floor(state.resources[key].current + 1e-9);
         if (cfg.visible) { const show = !!cfg.visible(); if (ui.resBox[key].hidden === show) ui.resBox[key].hidden = !show; }
         setText(ui.res[key], cfg.hasMax ? `${current}/${resMax(key)}` : `${current}`);
+        if (key === "food") ui.resBox[key].classList.toggle('starving', starving());
         if (ui.rate[key]) {
             const r = netRate(key);
             setText(ui.rate[key], Math.abs(r) < 1e-9 ? "" : ` (${r > 0 ? "+" : "−"}${fmt(Math.abs(r))}/T)`);

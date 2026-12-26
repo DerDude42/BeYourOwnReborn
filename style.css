@@ -455,3 +455,22 @@ footer {
 .res-box .res-rate { font-size: 0.75em; margin-left: 2px; }
 .res-box .res-rate.pos { color: #6fcf7f; }
 .res-box .res-rate.neg { color: #e5766b; }
+
+/* --- Kompakte Kopfleiste: Abkürzungen, seitlich aufklappbar --- */
+header { padding: 6px 8px; gap: 6px; }
+#res-toggle { flex: 0 0 auto; width: 28px; height: 32px; background: #16161b; color: var(--accent); border: 1px solid var(--border); border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+.res-group { flex: 1 1 auto; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.res-group::-webkit-scrollbar { display: none; }
+.res-box { flex: 0 0 auto; padding: 3px 6px; font-size: 0.78rem; white-space: nowrap; }
+.res-box .res-full, .res-box .res-rate { display: none; }
+.res-box .res-ab { color: var(--text-muted); font-size: 0.68rem; }
+header.expanded .res-box .res-ab { display: none; }
+header.expanded .res-box .res-full { display: inline; color: var(--text-muted); }
+header.expanded .res-box .res-rate { display: inline; }
+.res-box.starving { border-color: #e5766b; }
+#clock-display { flex: 0 0 auto; font-size: 0.8rem; }
+header.expanded #clock-display { display: none; }
+
+/* --- Tab-Leiste unten in zwei Zeilen --- */
+#tabbar { flex-wrap: wrap; }
+.tab-btn { flex: 1 0 24%; min-height: 36px; padding: 4px 2px; font-size: 0.74rem; }
