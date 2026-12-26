@@ -23,7 +23,9 @@ function saveGame() {
         seenItems: { ...state.seenItems },
         skills: JSON.parse(JSON.stringify(state.skills)),
         meta: JSON.parse(JSON.stringify(state.meta)),
-        story: { ...state.story }
+        story: { ...state.story },
+        active: state.active.filter(id => { const a = activityById(id); return a && a.tab === "loop"; }),
+        research: { ...state.research }, counters: { ...state.counters }, claimed: { ...state.claimed }, sBonus: { ...state.sBonus }
     };
     for (const key of Object.keys(RESOURCE_CONFIG)) {
         payload.resources[key] = { current: state.resources[key].current };
@@ -123,6 +125,12 @@ function applySave(parsed) {
             if (names.has(name) && v && Number.isInteger(v.kills) && v.kills >= 0 && v.kills <= 1e6) state.bestiary[name] = { kills: v.kills };
         }
     }
+    // Magie: Forschung, Zähler, Storylines
+    if (parsed.research && typeof parsed.research === 'object') for (const sc of SCHOOL_CONFIG) for (const n of sc.nodes) if (parsed.research[n.id] === true) state.research[n.id] = true;
+    if (parsed.counters && typeof parsed.counters === 'object') for (const k of ["knowledge", "mana", "cast"]) { const v = parsed.counters[k]; if (typeof v === 'number' && Number.isFinite(v) && v >= 0) state.counters[k] = v; }
+    if (parsed.claimed && typeof parsed.claimed === 'object') for (const q of STORYLINE_CONFIG) if (parsed.claimed[q.id] === true) state.claimed[q.id] = true;
+    if (parsed.sBonus && typeof parsed.sBonus === 'object') for (const k of Object.keys(FX_LABELS)) { const v = parsed.sBonus[k]; if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e4) state.sBonus[k] = v; }
+    if (Object.keys(state.research).length) state.flags.magicOpen = true;
     // Prestige-Daten und Geschichte
     state.meta = defaultMeta(); state.story = {};
     const pm = parsed.meta;
@@ -168,9 +176,12 @@ function applySave(parsed) {
 
     clampAll();
 
+    if (Array.isArray(parsed.active)) {
+        state.active = parsed.active.filter(id => { const a = activityById(id); return a && a.tab === "loop"; }).slice(0, 3);
+    }
     // Offline-Fortschritt: Regeneration für die Zeit seit dem letzten Speichern
     if (typeof parsed.lastSaved === 'number' && Number.isFinite(parsed.lastSaved)) {
-        regenerate(Math.floor(Math.max(0, (Date.now() - parsed.lastSaved) / 1000) * BASE_TICKS_PER_SEC)); // Offline immer mit Basis-Tempo
+        offlineReplay(Math.floor(Math.max(0, (Date.now() - parsed.lastSaved) / 1000) * BASE_TICKS_PER_SEC)); // Offline immer mit Basis-Tempo
     }
 
     checkUnlocks();
@@ -195,4 +206,21 @@ function loadGame() {
     } catch (e) {
         console.error("Speicherstand konnte nicht geladen werden:", e);
     }
+}
+
+// Offline-Fortschritt wie bei Your Chronicle: laufende Aktivitäten werden nachgespielt (max. 8 Stunden).
+// Aktivitäten, die nur mit Aufmerksamkeit laufen (Kampf), werden nicht fortgesetzt.
+const OFFLINE_MAX_TICKS = 8 * 3600;
+let offlineSummary = null;
+function offlineReplay(ticks) {
+    if (!(ticks > 0)) return;
+    const n = Math.min(ticks, OFFLINE_MAX_TICKS);
+    const before = { k: state.resources.knowledge.current, m: state.resources.mana.current, g: state.resources.money.current, f: state.resources.fame.current };
+    state.battle = null;
+    for (let i = 0; i < n; i++) gameTick();
+    state.buffs = {};
+    if (n >= 60) offlineSummary = `Offline ${Math.round(n / 60)} Min: ` + [
+        ["Wissen", state.resources.knowledge.current - before.k], ["Mana", state.resources.mana.current - before.m],
+        ["Gold", state.resources.money.current - before.g], ["Ruhm", state.resources.fame.current - before.f]
+    ].filter(x => x[1] > 0.5).map(x => `+${Math.floor(x[1])} ${x[0]}`).join(", ");
 }

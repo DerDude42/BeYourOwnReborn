@@ -32,6 +32,11 @@ function initDefaultState() {
     state.skills = {};     // Skill-ID -> { level, xp, tier }
     state.meta = defaultMeta(); // bleibt beim Prestige erhalten: Ewiger Ruhm, Seiten, Vermächtnisse
     state.story = {};      // freigeschaltete Geschichts-Einträge (bleiben beim Prestige erhalten)
+    state.research = {};   // erforschte Magie-Knoten (bleibt beim Ruhestand)
+    state.buffs = {};      // aktive Zauber-Effekte: ID -> Restticks (nicht gespeichert)
+    state.counters = {};   // dauerhafte Zähler (Wissen, Mana, Zauber) für Storylines
+    state.claimed = {};    // abgeholte Storylines
+    state.sBonus = {};     // dauerhafte Boni aus Storylines
     state.ticksPerSec = BASE_TICKS_PER_SEC; // Spielgeschwindigkeit (Regler in den Stats)
     for (const u of UPGRADE_CONFIG) state.upgrades[u.id] = 0;
     for (const [key, cfg] of Object.entries(RESOURCE_CONFIG)) {
@@ -287,7 +292,7 @@ function battleTick() {
     while (b.eProg >= 1 && !b.over) {
         b.eProg -= 1;
         const hp = state.resources.health;
-        hp.current = Math.max(0, hp.current - enemy().atk);
+        hp.current = Math.max(0, hp.current - enemy().atk * dmgBuffMult());
         blog(`${enemy().name} trifft dich: ${fmt(enemy().atk)} Schaden.`);
         if (hp.current <= 1e-9) {
             b.over = true;
@@ -315,6 +320,7 @@ function gameTick() {
         const activity = activityById(id);
         if (activity) runActivity(activity);
     }
+    for (const k of Object.keys(state.buffs)) { if (--state.buffs[k] <= 0) delete state.buffs[k]; }
     incubationTick();
     if (state.battle) battleTick();
     storyCheck();
@@ -450,6 +456,7 @@ function itemBonus(name) {
     if (pet) total += pet.effects[name] || 0;
     total += skillBonus(name);
     total += legacyBonus(name);
+    total += researchBonus(name) + storyBonus(name);
     return total;
 }
 
@@ -644,7 +651,7 @@ function atk() {
     for (const a of ACTIVITY_CONFIG) {
         if (a.atkPerUse) total += usesOf(a.id) * a.atkPerUse;
     }
-    return total * (1 + eternalPct() * ETERNAL_ATK_SHARE);
+    return total * (1 + eternalPct() * ETERNAL_ATK_SHARE) * atkBuffMult();
 }
 
 // Liefert einen Hinweistext, wenn eine Voraussetzung fehlt, sonst ""

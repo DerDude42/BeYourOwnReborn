@@ -433,6 +433,7 @@ function updateMenus() {
             : "Noch nicht begegnet");
     }
     updateChronik();
+    updateMagic();
     // Pets
     const pu = petsUnlocked();
     if (ui.petTab.hidden === pu) ui.petTab.hidden = !pu;
@@ -570,6 +571,7 @@ function showTab(name) {
     currentTab = name;
     if (name === 'inventory' && ui.invTab) ui.invTab.classList.remove('flash');
     if (name === 'pets' && ui.petTab) ui.petTab.classList.remove('glow');
+    if (name === 'magic' && ui.magicTab) ui.magicTab.classList.remove('glow');
     if (name === 'chronik' && ui.chronikTab) ui.chronikTab.classList.remove('glow');
     document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== 'tab-' + name; });
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));

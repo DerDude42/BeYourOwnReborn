@@ -135,7 +135,7 @@ const FORCED_SLEEP_FACTOR = 0.5;   // ... und dieser Rate (50 %)
 const BASE_CRIT_CHANCE = 0.05;     // Crit-Chance aller Nicht-Loop-Aktionen zu Beginn (+ itemBonus("crit"))
 const CRIT_MULT = 3;               // Bei einem Crit wird das Ergebnis x3
 const PATROL_FAME_USES = 5;     // nur die ersten Patrouillen geben Ruhm
-const FLAGS = ["foodDrain", "foxTailFound", "combatUnlocked", "houseFame", "showMaxed", "petsUnlocked", "caveFound", "fameCap25", "fameCap45", "fameCap70", "fameCap100", "chronikOpen"];       // Freischaltbare Schalter (z. B. später über Automatisierung)
+const FLAGS = ["foodDrain", "foxTailFound", "combatUnlocked", "houseFame", "showMaxed", "petsUnlocked", "caveFound", "fameCap25", "fameCap45", "fameCap70", "fameCap100", "chronikOpen", "magicOpen"];       // Freischaltbare Schalter (z. B. später über Automatisierung)
 const BASE_ATK = 1;                // Grund-Angriff (+ Items + Ganzkörpertraining)
 
 // Beute-Gegenstände (landen in state.loot und in den Stats)
@@ -468,16 +468,17 @@ const ACTIVITY_CONFIG = [
         id: "reportTemple",
         tab: "training",
         name: "Bericht an den Dorfvorsteher: Tempel",
-        desc: "Berichte vom gefundenen Tempel. Belohnung: Maximaler Ruhm steigt auf 25 und dein Ruhm wird aufgefüllt. Schaltet Tempel untersuchen frei.",
+        desc: "Berichte vom gefundenen Tempel. Belohnung: Maximaler Ruhm steigt auf 25 und dein Ruhm wird aufgefüllt. Schaltet Tempel untersuchen frei. Harwin gibt dir außerdem ein altes Zauberbuch: Die Magie wird freigeschaltet.",
         visible: () => usesOf("forest") >= 5,
         duration: 5,
         maxUses: 1,
         noCrit: true,
         onComplete: () => {
             state.flags.fameCap25 = true;
+            state.flags.magicOpen = true;
             fillFame();
             showToast("Der Dorfvorsteher lobt dich: Ruhm auf 25");
-            return "Max. Ruhm 25 · Ruhm aufgefüllt";
+            return "Max. Ruhm 25 · Ruhm aufgefüllt · Magie freigeschaltet";
         },
         info: () => `Dauer 5 Ticks · Belohnung: max. Ruhm 25, Ruhm wird aufgefüllt`
     },

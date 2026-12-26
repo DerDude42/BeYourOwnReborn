@@ -6,9 +6,11 @@ lastTick = Date.now();
 buildUI();
 buildMenus();
 buildChronik();
+buildMagic();
 initTabs();
 updateUI();
 updateClock();
+if (offlineSummary) { setStatus(offlineSummary); showToast(offlineSummary); }
 
 setInterval(() => { tick(); updateUI(); }, 100); // Regeneration & Button-Status
 setInterval(updateClock, 1000);

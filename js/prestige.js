@@ -34,7 +34,7 @@ function eternalPct() {
 }
 function goldMult() { return 1 + eternalPct(); }
 function enemyScale() { return Math.pow(1 + PAGE_ENEMY_SCALE, state.meta.pages); }
-function skillXpMult() { return 1 + 0.1 * legacyLevel("learner"); }
+function skillXpMult() { return (1 + 0.1 * legacyLevel("learner")) * (buffOn("wise") ? 2 : 1); }
 function legacyBonus(name) {
     let total = 0;
     for (const l of LEGACY_CONFIG) if (l.effects && l.effects[name]) total += legacyLevel(l.id) * l.effects[name];
@@ -85,13 +85,15 @@ function doPrestige() {
     const keep = {
         meta: state.meta, skills: state.skills, pets: state.pets, activePet: state.activePet,
         bestiary: state.bestiary, seenItems: state.seenItems, story: state.story,
-        ticksPerSec: state.ticksPerSec, petsUnlocked: !!state.flags.petsUnlocked
+        ticksPerSec: state.ticksPerSec, research: state.research, counters: state.counters, claimed: state.claimed, sBonus: state.sBonus, petsUnlocked: !!state.flags.petsUnlocked
     };
     keep.meta.eternal += gain;
     keep.meta.pages += 1;
     initDefaultState();
     Object.assign(state, { meta: keep.meta, skills: keep.skills, pets: keep.pets, activePet: keep.activePet,
-        bestiary: keep.bestiary, seenItems: keep.seenItems, story: keep.story, ticksPerSec: keep.ticksPerSec });
+        bestiary: keep.bestiary, seenItems: keep.seenItems, story: keep.story, ticksPerSec: keep.ticksPerSec,
+        research: keep.research, counters: keep.counters, claimed: keep.claimed, sBonus: keep.sBonus });
+    if (Object.keys(keep.research).length) state.flags.magicOpen = true;
     if (keep.petsUnlocked) state.flags.petsUnlocked = true;
     applyLegacyStart();
     for (const key of Object.keys(RESOURCE_CONFIG)) state.resources[key].current = Math.min(RESOURCE_CONFIG[key].start, resMax(key));

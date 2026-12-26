@@ -29,7 +29,7 @@ function buildChronik() {
         c.skills[cfg.id] = b;
     }
 
-    c.page = createCardButton("Neue Seite aufschlagen", () => {
+    c.page = createCardButton("In den Ruhestand gehen (Neue Seite)", () => {
         if (!c.confirm) { c.confirm = true; updateChronik(); return; }
         c.confirm = false;
         doPrestige();
@@ -73,7 +73,7 @@ function updateChronik() {
         setText(p.desc, "Noch nicht verfügbar.");
         p.btn.disabled = true;
     } else {
-        setText(p.desc, `Ruhm ${fmt(state.resources.fame.current)} → ${gain} Ewiger Ruhm (Boss-Siege und Finale zählen mit). Du beginnst neu, behältst aber Fähigkeiten, Pets, Vermächtnisse und die Geschichte. Gegner werden stärker, max. Ruhm +${PAGE_FAME_BONUS} je Seite.`);
+        setText(p.desc, `Ruhm ${fmt(state.resources.fame.current)} → ${gain} Ewiger Ruhm (Boss-Siege und Finale zählen mit). Du gehst in den Ruhestand und beginnst neu, behältst aber Fähigkeiten, Pets, Vermächtnisse, Magie-Forschung, Storylines und die Geschichte. Gegner werden stärker, max. Ruhm +${PAGE_FAME_BONUS} je Seite.`);
         p.btn.disabled = gain < 1;
     }
     setText(p.extra, c.confirm ? "Nochmal tippen zum Bestätigen" : `Seite ${state.meta.pages + 1}`);
