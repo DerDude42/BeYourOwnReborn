@@ -134,6 +134,7 @@ function updateUI() {
             const r = netRate(key);
             setText(ui.rate[key], Math.abs(r) < 1e-9 ? "" : ` (${r > 0 ? "+" : "−"}${fmt(Math.abs(r))}/T)`);
             ui.rate[key].className = 'res-rate ' + (r > 0 ? 'pos' : 'neg');
+            if (key === "food" && starving()) setText(ui.rate[key], " Hunger: −30 % Tempo" + (Math.abs(r) < 1e-9 ? "" : ` (${r > 0 ? "+" : "−"}${fmt(Math.abs(r))}/T)`));
         }
     }
     for (const action of ACTION_CONFIG) {

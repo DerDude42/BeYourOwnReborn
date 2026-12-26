@@ -205,7 +205,9 @@ function lootText(table) {
 
 function fillFame() { state.resources.fame.current = resMax("fame"); }
 function winsOf(id) { return state.wins[id] || 0; }
-function attackSpeed() { return BASE_ATTACK_SPEED + itemBonus("attackSpeed"); }
+const STARVE_SPEED = 0.7; // Tempo ohne Essen
+function starving() { return state.resources.food.current <= 1e-9; }
+function attackSpeed() { return (BASE_ATTACK_SPEED + itemBonus("attackSpeed")) * (starving() ? STARVE_SPEED : 1); }
 function battleById(id) { return BATTLE_CONFIG.find(b => b.id === id); }
 function combatUnlocked() { return !!state.flags.combatUnlocked || state.resources.fame.current >= COMBAT_UNLOCK_FAME - 1e-9; }
 function blog(msg) {
@@ -316,9 +318,17 @@ function gameTick() {
             state.resources[key].current = Math.max(0, state.resources[key].current - passive);
         }
     }
+    // Ohne Essen sind alle Aktionen 30 % langsamer (Ausruhen ausgenommen, sonst käme man nie heraus)
+    let slowSkip = false;
+    if (starving()) {
+        state.starveProg = (state.starveProg || 0) + STARVE_SPEED;
+        if (state.starveProg >= 1) state.starveProg -= 1; else slowSkip = true;
+    }
     for (const id of [...state.active]) {
         const activity = activityById(id);
-        if (activity) runActivity(activity);
+        if (!activity) continue;
+        if (slowSkip && id !== "sleep") continue;
+        runActivity(activity);
     }
     for (const k of Object.keys(state.buffs)) { if (--state.buffs[k] <= 0) delete state.buffs[k]; }
     incubationTick();
