@@ -262,8 +262,11 @@ function updateMagic() {
         if (r.bonus) for (const [k, v] of Object.entries(r.bonus)) parts.push(`${FX_LABELS[k] || k} +${v}`);
         setText(b.extra, done ? "" : "Belohnung: " + parts.join(", "));
         b.btn.disabled = !questClaimable(q);
+        b.btn.hidden = done;
         b.bar.style.width = Math.min(100, p[0] / p[1] * 100).toFixed(1) + '%';
     }
+    const qc = document.getElementById("quest-card");
+    if (qc) qc.hidden = STORYLINE_CONFIG.every(q => state.claimed[q.id]);
     const cc = claimableCount();
     if (cc > lastClaimable && ui.chronikTab && currentTab !== 'chronik') ui.chronikTab.classList.add('glow');
     lastClaimable = cc;
