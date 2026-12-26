@@ -36,7 +36,7 @@ function setupResToggle() {
     const hdr = document.querySelector('header'), btn = document.getElementById('res-toggle');
     let open = false;
     try { open = localStorage.getItem('resExpanded') === '1'; } catch (e) {}
-    const apply = () => { hdr.classList.toggle('expanded', open); btn.textContent = open ? "‹" : "›"; btn.setAttribute('aria-expanded', open); };
+    const apply = () => { hdr.classList.toggle('expanded', open); btn.textContent = open ? "▴" : "▾"; btn.setAttribute('aria-expanded', open); };
     btn.addEventListener('click', () => { open = !open; try { localStorage.setItem('resExpanded', open ? '1' : '0'); } catch (e) {} apply(); });
     apply();
 }

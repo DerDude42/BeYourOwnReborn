@@ -469,8 +469,22 @@ header.expanded .res-box .res-full { display: inline; color: var(--text-muted); 
 header.expanded .res-box .res-rate { display: inline; }
 .res-box.starving { border-color: #e5766b; }
 #clock-display { flex: 0 0 auto; font-size: 0.8rem; }
-header.expanded #clock-display { display: none; }
+
 
 /* --- Tab-Leiste unten in zwei Zeilen --- */
 #tabbar { flex-wrap: wrap; }
 .tab-btn { flex: 1 0 24%; min-height: 36px; padding: 4px 2px; font-size: 0.74rem; }
+
+/* Aufgeklappt: Werte untereinander (nur Abkürzungen) mit Änderung pro Tick */
+header { position: relative; }
+header.expanded .res-group {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 20;
+    flex-direction: column; gap: 4px; padding: 8px 10px; overflow: visible;
+    background: var(--card-bg); border-bottom: 1px solid var(--border); box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+}
+header.expanded .res-box { display: flex; align-items: baseline; gap: 6px; font-size: 0.9rem; padding: 5px 10px; }
+header.expanded .res-box .res-ab { display: inline; min-width: 2.6em; font-size: 0.8rem; }
+header.expanded .res-box .res-full { display: none; }
+header.expanded .res-box .res-rate { margin-left: auto; font-size: 0.85em; }
+header.expanded #clock-display { display: block; margin-left: auto; }
+header:not(.expanded) { }
