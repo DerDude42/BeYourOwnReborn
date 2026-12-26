@@ -217,6 +217,17 @@ const BATTLE_CONFIG = [
         onWin: () => rollLoot(BATTLE_CONFIG.find(b => b.id === "lodge").loot)
     },
     {
+        id: "sparring",
+        name: "Übungskampf",
+        desc: "Ein Sparringspartner des Dorfes. Jeder Sieg gibt dauerhaft +2 max. Gesundheit (max. 5 Siege). Freigeschaltet bei 20 Ruhm.",
+        visible: () => (state.resources.fame.current >= 20 - 1e-9 || usesOf("sparring") > 0) && usesOf("sparring") < 5,
+        enemies: [ { name: "Sparringspartner", hp: 14, atk: 0.6, speed: 0.6 } ],
+        onWin: () => {
+            state.uses.sparring = Math.min(5, usesOf("sparring") + 1);
+            return `+2 max. Gesundheit (${usesOf("sparring")}/5)`;
+        }
+    },
+    {
         id: "cave",
         scale: true, // wird mit jeder Seite stärker
         name: "Wolfshöhle",
@@ -293,14 +304,11 @@ const ACTIVITY_CONFIG = [
         id: "sparring",
         tab: "training",
         name: "Übungskampf",
-        desc: "Pro Abschluss: +2 max. Gesundheit. Freigeschaltet bei 20 Ruhm.",
-        visible: () => state.resources.fame.current >= 20 - 1e-9 || usesOf("sparring") > 0,
-        drain: { health: 0.5, energy: 0.5 },
-        duration: 10,
+        desc: "Wird jetzt im Kampf-Tab bestritten (Zähler und Bonus bleiben hier erhalten).",
+        visible: () => false, // nur noch Zähler für den Kampf "sparring"
         maxUses: 5,
-        noCrit: true,
         levelBonus: { health: 2 },
-        info: () => `Level ${usesOf("sparring")}/5 · -0,5 Gesundheit/Tick · -0,5 Energie/Tick (5 Energie je Kampf) · Dauer 10 Ticks`
+        info: () => `Level ${usesOf("sparring")}/5`
     },
     {
         id: "apprentice",
