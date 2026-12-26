@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chronicle · Die Eule</title>
+<style>
+:root{--bg:#121214;--card:#1e1e24;--acc:#4e89ae;--ok:#4ea870;--tx:#e1e1e6;--mut:#9a9aa2;--bd:#2c2c35}
+*{box-sizing:border-box;margin:0;padding:0;font-family:ui-monospace,Menlo,Consolas,monospace;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-size:14px;line-height:1.45}
+#app{max-width:720px;margin:0 auto;padding:12px}
+h1{font-size:1.1rem}#sub{color:var(--mut);font-size:.8rem;margin:2px 0 8px}
+#stats{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 10px;background:var(--card);border:1px solid var(--bd);border-radius:8px;position:sticky;top:0;z-index:2}
+#stats b{color:var(--acc)}
+#log{min-height:20px;font-size:.8rem;color:var(--ok);margin:6px 0}
+#tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}
+#tabs button{flex:1;white-space:nowrap;padding:8px 6px;background:var(--card);color:var(--mut);border:1px solid var(--bd);border-radius:8px;font-size:.85rem}
+#tabs button.on{color:var(--tx);border-color:var(--acc)}
+#tabs button.glow{animation:g 1s infinite alternate;color:var(--tx)}@keyframes g{to{box-shadow:0 0 10px var(--acc)}}
+.card,.row{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:8px}
+.row{display:flex;gap:8px;justify-content:space-between;align-items:center}.rl{flex:1;min-width:0}.rr{display:flex;flex-direction:column;gap:4px;min-width:112px}
+.mut{color:var(--mut);font-size:.8rem}.gap{margin:6px 0}
+button.b{padding:8px 10px;background:#272730;color:var(--tx);border:1px solid var(--bd);border-radius:8px;font-size:.85rem}
+button.b:disabled{opacity:.4}button.b:not(:disabled):active{background:var(--acc)}
+button.big{width:100%;padding:12px}button.warn{border-color:#a85050}
+textarea{width:100%;background:#16161b;color:var(--tx);border:1px solid var(--bd);border-radius:8px;margin-top:6px;padding:6px}
+</style></head><body><div id="app">
+<h1 id="title"></h1><div id="sub"></div><div id="stats"></div><div id="log"></div><div id="tabs"></div><div id="panel"></div></div>
+<script>
+const V = {"id": 4, "key": "chronik-v4", "name": "Die Eule", "sub": "Überwiegend offline", "prod": 0.25, "offline": "rate", "offRate": 1, "offCap": 172800, "click": false, "focus": false, "focusMult": 1, "bank": false, "ret": true, "blurb": "Für Gelegenheitsspieler: Offline läuft das Spiel mit vollem Tempo (max. 48 h), aktiv nur mit 25 %. Dafür gibt es einen Heimkehr-Bonus."};
+/* ===== Chronicle Incremental: Kern (ohne DOM, wird auch vom Bot genutzt) ===== */
+const GENS = [
+  { n: "Betteln",      base: 10,    gr: 1.9953, txt: "Hände strecken sich dir entgegen." },
+  { n: "Küchenhilfe",  base: 100,   gr: 2.5119, txt: "Die Köchin der Schänke gibt dir Arbeit." },
+  { n: "Jäger",        base: 10000,   gr: 3.1623, txt: "Hasen, Rehe, ein listiger Fuchs." },
+  { n: "Wachen",       base: 1e+06,   gr: 3.9811,  txt: "Harwins Patrouille hält das Dorf sicher." },
+  { n: "Waldläufer",   base: 1e+09,  gr: 5.0119, txt: "Sie suchen den verlassenen Tempel." },
+  { n: "Moorgänger",   base: 1e+13,  gr: 6.3096,  txt: "Irrlichter weisen ihnen den Weg." },
+  { n: "Gratkletterer",base: 1e+18,  gr: 10.0000,  txt: "Eis, Wind und ein schlafender Riese." },
+  { n: "Ascheritter",  base: 1e+24,  gr: 15.8489,  txt: "Ihre Rüstungen glühen noch." }
+];
+const UPGRADES = [
+  { id: "apron",  n: "Küchenschürze",   cost: 150,   txt: "Betteln ×2",              eff: { g: [0], m: 2 } },
+  { id: "knife",  n: "Küchenmesser",    cost: 2e3,   txt: "Küchenhilfe ×2",          eff: { g: [1], m: 2 } },
+  { id: "spear",  n: "Speer",           cost: 4e4,   txt: "Jäger ×2",                eff: { g: [2], m: 2 } },
+  { id: "bow",    n: "Bogen",           cost: 8e5,   txt: "Betteln bis Jäger ×2",    eff: { g: [0,1,2], m: 2 } },
+  { id: "house",  n: "Verlassenes Haus",cost: 5e7,   txt: "Wachen ×3",               eff: { g: [3], m: 3 } },
+  { id: "wolf",   n: "Wolfspelz",       cost: 5e9,   txt: "Alle ×1,5",               eff: { g: [0,1,2,3,4,5,6,7], m: 1.5 } },
+  { id: "map",    n: "Alte Karte",      cost: 2e12,  txt: "+3 Zeitfluss-Stufen",     eff: { tick: 3 } },
+  { id: "key",    n: "Chronikschlüssel",cost: 5e15,  txt: "Alle ×2",                 eff: { g: [0,1,2,3,4,5,6,7], m: 2 } },
+  { id: "horn",   n: "Eishorn",         cost: 1e21,  txt: "Moorgänger bis Gratkletterer ×3", eff: { g: [5,6], m: 3 } },
+  { id: "ember",  n: "Glutstein",       cost: 1e27,  txt: "Ascheritter ×5",          eff: { g: [7], m: 5 } }
+];
+const LEGACIES = [
+  { id: "heir",  n: "Erbstück",        cost: 2,  txt: "Start mit 1000 Münzen" },
+  { id: "learn", n: "Lehrling",        cost: 4,  txt: "Start mit 10 Bettlern" },
+  { id: "chron", n: "Chronist",        cost: 8,  txt: "Ewiger Ruhm wirkt 30 % stärker" },
+  { id: "help",  n: "Gehilfe",         cost: 15, txt: "Kauft automatisch Generatoren" },
+  { id: "sense", n: "Zeitsinn",        cost: 30, txt: "Zeitfluss +25 %" },
+  { id: "page",  n: "Schnelle Feder",  cost: 80, txt: "Neue Seite verlangt nur 1e17 Münzen" }
+];
+const STORY = [
+  { id: "s0",  t: 0,  h: "Ein Morgen ohne Brot",   x: "Du erwachst am Dorfbrunnen von Eichenfurt. Die Taschen sind leer. Wer nichts besitzt, fängt mit der ausgestreckten Hand an.", c: S => true },
+  { id: "s1",  t: 0,  h: "Die Köchin",             x: "Die Schänke braucht Hände. Die Köchin wirft dir eine Schürze zu.", c: S => S.gens[1].bought > 0 },
+  { id: "s2",  t: 0,  h: "Der Jäger-Pfad",         x: "Am Waldrand lernst du, was Hunger bedeutet und wie man ihn stillt.", c: S => S.gens[2].bought > 0 },
+  { id: "s3",  t: 0,  h: "Harwins Patrouille",     x: "Dorfvorsteher Harwin vertraut dir die Nachtwache an. Dein Name geht von Mund zu Mund.", c: S => S.gens[3].bought > 0 },
+  { id: "s4",  t: 0,  h: "Der verlassene Tempel",  x: "Im Wald stehst du vor einer Mauer, zu gerade für die Natur. Der Eingang schweigt.", c: S => S.gens[4].bought > 0 },
+  { id: "s5",  t: 0,  h: "Nebelmoor",              x: "Hexe Morwen hütet den ersten Siegelstein. Im Nebel verliert man Wege und Gedanken.", c: S => S.gens[5].bought > 0 },
+  { id: "s6",  t: 0,  h: "Kaltgrat",               x: "Frostriese Hrungnir sammelt Eis in den Bergen. Der zweite Stein liegt in seiner Höhle.", c: S => S.gens[6].bought > 0 },
+  { id: "s7",  t: 0,  h: "Aschenruinen",           x: "Eine Stadt, die in einer Nacht verbrannte. Valdric bewacht den dritten Stein und hat vergessen, wen er beschützt.", c: S => S.gens[7].bought > 0 },
+  { id: "p1",  t: 1,  h: "Die erste Seite",        x: "Du schlägst die Chronik auf und schreibst deine Geschichte hinein. Alles beginnt von vorn, doch du erinnerst dich.", c: S => S.pages >= 1 },
+  { id: "p5",  t: 1,  h: "Fünf Seiten",            x: "Harwin spricht dich mit Namen an, bevor du etwas sagst.", c: S => S.pages >= 5 },
+  { id: "p15", t: 1,  h: "Fünfzehn Seiten",        x: "Die Dörfer ringsum erzählen deine Geschichte als Legende.", c: S => S.pages >= 15 },
+  { id: "z1",  t: 2,  h: "Das erste Siegel",       x: "Die Chronik leuchtet auf. Ein Siegelstein summt in deiner Hand wie ein Bienenstock.", c: S => S.seals >= 1 },
+  { id: "z3",  t: 2,  h: "Drei Siegel",            x: "Alle drei Steine liegen vor Harwin. Der Tempel öffnet sich, und der Wächter der Chronik tritt hervor.", c: S => S.seals >= 3 },
+  { id: "z6",  t: 2,  h: "Die Chronik ist vollständig", x: "Du bist keine Figur im Buch mehr. Du bist die Hand, die es schreibt. Die Geschichte kennt kein Ende.", c: S => S.seals >= 6 }
+];
+
+function newState() {
+  return {
+    v: 1, coins: 10, run: 10, gens: GENS.map(() => ({ bought: 0, amount: 0 })),
+    tick: 0, upg: {}, pages: 0, ef: 0, efTotal: 0, leg: {}, seals: 0,
+    story: {}, bank: 0, last: Date.now(), time: 0, runTime: 0, auto: 0,
+    focusUntil: 0, focusReady: 0, clickReady: 0, speed: 1, best: 0, away: 0
+  };
+}
+function bonusMult(S, i) {
+  let m = Math.pow(2, Math.floor(S.gens[i].bought / 10));
+  for (const u of UPGRADES) if (S.upg[u.id] && u.eff.g && u.eff.g.includes(i)) m *= u.eff.m;
+  return m;
+}
+function efMult(S) {
+  const k = S.leg.chron ? 0.26 : 0.2;
+  return 1 + S.ef * k;
+}
+function sealMult(S) { return Math.pow(2.5, S.seals); }
+function tickLevels(S) { let t = S.tick; for (const u of UPGRADES) if (S.upg[u.id] && u.eff.tick) t += u.eff.tick; return t; }
+function tickMult(S) { return Math.pow(1.11, tickLevels(S)) * (S.leg.sense ? 1.25 : 1); }
+function genMult(S, i) { return bonusMult(S, i) * efMult(S) * sealMult(S); }
+function cps(S) { return S.gens[0].amount * genMult(S, 0) * tickMult(S) * V.prod * (S.time < S.focusUntil ? V.focusMult : 1); }
+function costAt(i, b) { const g = GENS[i]; return g.base * Math.pow(g.gr, b * (1 + b / 120)); }
+function genCost(S, i, n) { let c = 0; const b = S.gens[i].bought; for (let k = 0; k < n; k++) c += costAt(i, b + k); return c; }
+function maxBuy(S, i) { let n = 0, c = 0; const b = S.gens[i].bought; while (n < 5000) { const x = costAt(i, b + n); if (c + x > S.coins) break; c += x; n++; } return n; }
+function buyGen(S, i, mode) {
+  let n = mode === "max" ? maxBuy(S, i) : mode === "ten" ? 10 - (S.gens[i].bought % 10) : 1;
+  if (mode === "ten") { while (n > 0 && genCost(S, i, n) > S.coins) n--; }
+  if (n <= 0) return 0;
+  const c = genCost(S, i, n); if (c > S.coins) return 0;
+  S.coins -= c; S.gens[i].bought += n; S.gens[i].amount += n; return n;
+}
+function tickCost(S) { return 1e3 * Math.pow(10, S.tick); }
+function buyTick(S) { const c = tickCost(S); if (S.coins < c) return false; S.coins -= c; S.tick++; return true; }
+function buyUpg(S, id) { const u = UPGRADES.find(x => x.id === id); if (!u || S.upg[id] || S.coins < u.cost) return false; S.coins -= u.cost; S.upg[id] = 1; return true; }
+function genVisible(S, i) { return i === 0 || S.gens[i - 1].bought > 0 || S.gens[i].bought > 0; }
+
+function pageNeed(S) { return S.leg.page ? 1e17 : 1e20; }
+function pageGain(S) { const r = S.run / pageNeed(S); if (r < 1) return 0; const l = Math.log10(r) + 1; return Math.floor(Math.pow(l, 1.2) * (S.leg.page ? 1.5 : 1)); }
+function doPage(S) {
+  const g = pageGain(S); if (g < 1) return false;
+  S.ef += g; S.efTotal += g; S.pages++; resetRun(S); return true;
+}
+function resetRun(S) {
+  S.coins = S.leg.heir ? 1000 : 10; S.run = S.coins;
+  S.gens = GENS.map(() => ({ bought: 0, amount: 0 }));
+  if (S.leg.learn) { S.gens[0].bought = 10; S.gens[0].amount = 10; }
+  S.tick = 0; S.upg = {}; S.runTime = 0; S.focusUntil = 0;
+}
+function legacyBuy(S, id) { const l = LEGACIES.find(x => x.id === id); if (!l || S.leg[id] || S.ef < l.cost) return false; S.ef -= l.cost; S.leg[id] = 1; return true; }
+function sealNeed(S) { return 300 * Math.pow(2.0, S.seals); }
+function canSeal(S) { return S.efTotal >= sealNeed(S); }
+function doSeal(S) {
+  if (!canSeal(S)) return false;
+  S.seals++; S.ef = 0; S.efTotal = 0; S.pages = 0; S.leg = {}; resetRun(S); return true;
+}
+
+function step(S, dt, pm) {
+  const tm = tickMult(S) * (pm === undefined ? V.prod : pm) * (S.time < S.focusUntil ? V.focusMult : 1);
+  for (let i = GENS.length - 1; i >= 1; i--) {
+    const a = S.gens[i].amount; if (a > 0) S.gens[i - 1].amount += a * genMult(S, i) * tm * dt * 0.1;
+  }
+  const add = S.gens[0].amount * genMult(S, 0) * tm * dt;
+  S.coins += add; S.run += add; S.time += dt; S.runTime += dt;
+  if (S.run > S.best) S.best = S.run;
+}
+function autoBuy(S) { if (!S.leg.help) return; for (let i = GENS.length - 1; i >= 0; i--) if (genVisible(S, i)) buyGen(S, i, "max"); if (S.coins > tickCost(S) * 4) buyTick(S); for (const u of UPGRADES) if (S.coins > u.cost * 2) buyUpg(S, u.id); }
+function simulate(S, secs, pm) { // grobe Fortschreibung mit festen Teilschritten (Offline/Beschleunigung)
+  const n = Math.min(4000, Math.max(1, Math.ceil(secs / 0.5))); const dt = secs / n;
+  for (let k = 0; k < n; k++) { step(S, dt, pm); if (k % 20 === 0) autoBuy(S); }
+}
+
+function clickValue(S) { return 1 + cps(S); }
+function doClick(S) { if (S.time < S.clickReady) return 0; S.clickReady = S.time + 1; const v = clickValue(S); S.coins += v; S.run += v; return v; }
+function doFocus(S) { if (S.time < S.focusReady) return false; S.focusUntil = S.time + 10; S.focusReady = S.time + 60; return true; }
+
+function returnBonus(S, gap) { return V.ret && gap >= 1800 ? cps(S) / V.prod * 600 * Math.sqrt(Math.min(gap, V.offCap) / 3600) : 0; }
+function applyOffline(S, gap) { // gibt Textzusammenfassung zurück
+  if (gap < 10) return "";
+  const before = S.coins;
+  if (V.offline === "rate") {
+    const sec = Math.min(gap, V.offCap) * V.offRate;
+    simulate(S, sec, 1);
+    const b = returnBonus(S, gap); if (b) { S.coins += b; S.run += b; }
+    return "Offline: " + fmtTime(Math.min(gap, V.offCap)) + " abwesend, " + fmtTime(sec) + " Fortschritt" + (b ? ", Heimkehr-Bonus +" + fmt(b) : "") + ".";
+  }
+  if (V.offline === "bank") {
+    const add = Math.max(0, Math.min(V.offCap - S.bank, gap * V.offRate)); S.bank += add;
+    return "Offline: " + fmtTime(gap) + " abwesend, +" + fmtTime(add) + " gespart.";
+  }
+  return "Willkommen zurück. Die Zeit stand still (" + fmtTime(gap) + ").";
+}
+function fmt(x) {
+  if (!isFinite(x)) return "∞";
+  if (x < 1000) return x < 10 ? x.toFixed(2).replace(/\.?0+$/, "") : x < 100 ? x.toFixed(1).replace(/\.0$/, "") : x.toFixed(0);
+  if (x < 1e6) return Math.floor(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const e = Math.floor(Math.log10(x)); return (x / Math.pow(10, e)).toFixed(2) + "e" + e;
+}
+function fmtTime(s) {
+  s = Math.floor(s); if (s < 60) return s + " s"; if (s < 3600) return Math.floor(s / 60) + " min " + (s % 60) + " s";
+  if (s < 86400) return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min";
+  return Math.floor(s / 86400) + " d " + Math.floor((s % 86400) / 3600) + " h";
+}
+
+/* ===== Oberfläche (rein textbasiert) ===== */
+const KEY = V.key;
+let S = load();
+let tab = "gen", lastFrame = Date.now(), toasts = [], speedOn = false;
+const $ = id => document.getElementById(id);
+
+function load() {
+  let s = newState();
+  try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); Object.assign(s, o); s.gens = GENS.map((_, i) => Object.assign({ bought: 0, amount: 0 }, (o.gens || [])[i])); } } catch (e) {}
+  return s;
+}
+function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function log(t) { toasts.unshift(t); toasts = toasts.slice(0, 4); }
+
+function init() {
+  const gap = (Date.now() - S.last) / 1000;
+  const msg = applyOffline(S, gap); if (msg) log(msg);
+  const tabs = [["gen", "Generatoren"], ["upg", "Upgrades"], ["page", "Seite"], ["story", "Chronik"], ["menu", "Menü"]];
+  $("tabs").innerHTML = tabs.map(t => `<button data-tab="${t[0]}">${t[1]}</button>`).join("");
+  $("tabs").onclick = e => { const t = e.target.dataset.tab; if (t) { tab = t; if (t === "story") $("tabs").querySelector('[data-tab="story"]').classList.remove("glow"); render(true); } };
+  $("title").textContent = "Chronicle · " + V.name;
+  $("sub").textContent = V.sub + " · " + V.blurb;
+  checkStory(true);
+  render(true);
+  setInterval(frame, 100);
+  setInterval(save, 5000);
+  window.addEventListener("beforeunload", save);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { const g = (Date.now() - S.last) / 1000; if (g > 30) { const m = applyOffline(S, g); if (m) log(m); lastFrame = Date.now(); render(true); } } });
+}
+function frame() {
+  const now = Date.now(); let dt = (now - lastFrame) / 1000; lastFrame = now;
+  if (dt > 5) { const m = applyOffline(S, dt); if (m) log(m); dt = 0.1; }
+  let mult = 1;
+  if (V.bank && speedOn && S.bank > 0) { mult = 5; S.bank = Math.max(0, S.bank - dt * 4); if (S.bank === 0) speedOn = false; }
+  simulate(S, dt * mult, V.prod);
+  checkStory(false);
+  render(false);
+}
+function checkStory(silent) {
+  for (const e of STORY) if (!S.story[e.id] && e.c(S)) { S.story[e.id] = 1; if (!silent) { log("Chronik: " + e.h); const b = $("tabs").querySelector('[data-tab="story"]'); if (tab !== "story") b.classList.add("glow"); } }
+}
+function btn(label, act, dis, cls) { return `<button class="b ${cls || ""}" ${dis ? "disabled" : ""} data-act="${act}">${label}</button>`; }
+let built = "";
+function render(force) {
+  // Kopf
+  $("stats").innerHTML = `<span>Münzen <b>${fmt(S.coins)}</b></span><span>+${fmt(cps(S))}/s</span><span>EF <b>${fmt(S.ef)}</b></span><span>Seiten ${S.pages}</span><span>Siegel ${S.seals}</span>`;
+  $("log").innerHTML = toasts.map(t => `<div>${t}</div>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  const sig = tab + "|" + S.pages + "|" + S.seals + "|" + Object.keys(S.upg).length + "|" + GENS.map((g, i) => genVisible(S, i) ? 1 : 0).join("") + "|" + Object.keys(S.leg).length + "|" + Object.keys(S.story).length;
+  // Panels bauen nur bei Strukturänderung, sonst Werte aktualisieren
+  if (force || sig !== built) { built = sig; buildPanel(); }
+  updatePanel();
+}
+function buildPanel() {
+  const p = $("panel"); let h = "";
+  if (tab === "gen") {
+    h += `<div class="card" id="special"></div>`;
+    GENS.forEach((g, i) => { if (!genVisible(S, i)) return; h += `<div class="row"><div class="rl"><b>${g.n}</b> <span class="mut" id="gm${i}"></span><br><span class="mut">${g.txt}</span><br><span id="ga${i}"></span></div><div class="rr">${btn("", "b1:" + i, 0, "buy")}${btn("Max", "bm:" + i, 0, "buy")}</div></div>`; });
+    h += `<div class="row"><div class="rl"><b>Zeitfluss</b> <span class="mut" id="tm"></span><br><span class="mut">Beschleunigt alle Generatoren um 11 % je Stufe.</span></div><div class="rr">${btn("", "tick", 0, "buy")}</div></div>`;
+  } else if (tab === "upg") {
+    UPGRADES.forEach(u => { h += `<div class="row"><div class="rl"><b>${u.n}</b><br><span class="mut">${u.txt}</span></div><div class="rr">${S.upg[u.id] ? '<span class="mut">gekauft</span>' : btn(fmt(u.cost), "u:" + u.id, 0, "buy")}</div></div>`; });
+    h += `<p class="mut">Upgrades gelten für die aktuelle Seite und werden bei „Neue Seite“ zurückgesetzt.</p>`;
+  } else if (tab === "page") {
+    h += `<div class="card"><b>Neue Seite aufschlagen</b><br><span class="mut">Ab ${fmt(pageNeed(S))} Münzen in einem Durchlauf. Alles beginnt von vorn, du behältst Ewigen Ruhm (EF). Jeder EF gibt +${S.leg.chron ? 26 : 20} % auf alle Generatoren.</span><div id="pg" class="gap"></div>${btn("", "page", 0, "big")}</div>`;
+    h += `<div class="card"><b>Vermächtnisse</b> <span class="mut">(dauerhaft, kosten EF)</span>`;
+    LEGACIES.forEach(l => { h += `<div class="row"><div class="rl"><b>${l.n}</b><br><span class="mut">${l.txt}</span></div><div class="rr">${S.leg[l.id] ? '<span class="mut">erworben</span>' : btn(l.cost + " EF", "l:" + l.id, 0, "buy")}</div></div>`; });
+    h += `</div><div class="card"><b>Chronik schreiben</b><br><span class="mut">Verlangt ${fmt(sealNeed(S))} Ewigen Ruhm (gesamt in diesem Zyklus). Setzt Seiten, EF und Vermächtnisse zurück, gibt aber ein Siegel: alle Generatoren ×2,5. Sechs Siegel vollenden die Chronik.</span><div id="sg" class="gap"></div>${btn("", "seal", 0, "big")}</div>`;
+  } else if (tab === "story") {
+    h += STORY.filter(e => S.story[e.id]).map(e => `<div class="card"><b>${e.h}</b><br><span class="mut">${e.x}</span></div>`).join("");
+  } else {
+    h += `<div class="card"><b>Spielstand</b><div class="mut" id="stat"></div></div>`;
+    h += `<div class="card"><b>Exportieren / Importieren</b><br>${btn("Export", "export")} ${btn("Import", "import")}<br><textarea id="io" rows="4" spellcheck="false"></textarea></div>`;
+    h += `<div class="card">${btn("Spielstand löschen", "reset", 0, "warn")}</div>`;
+  }
+  p.innerHTML = h;
+}
+function updatePanel() {
+  if (tab === "gen") {
+    const sp = $("special");
+    if (V.click) sp.innerHTML = `<b>Betteln</b> <span class="mut">gibt ${fmt(clickValue(S))} Münzen (1 s Abklingzeit)</span><br>${btn("Betteln", "click", S.time < S.clickReady, "big")}`;
+    else if (V.focus) { const on = S.time < S.focusUntil, cd = Math.max(0, S.focusReady - S.time); sp.innerHTML = `<b>Fokus</b> <span class="mut">×${V.focusMult} Tempo für 10 s, danach 60 s Pause. Offline: ${V.offRate * 100} % Tempo bis ${fmtTime(V.offCap)}.</span><br>${btn(on ? "Aktiv … " + Math.ceil(S.focusUntil - S.time) + " s" : cd > 0 ? "Pause " + Math.ceil(cd) + " s" : "Fokus", "focus", on || cd > 0, "big")}`; }
+    else if (V.bank) { sp.innerHTML = `<b>Gesparte Sekunden:</b> ${fmtTime(S.bank)} <span class="mut">von ${fmtTime(V.offCap)}</span><br><span class="mut">Abwesenheit wird zu ${V.offRate * 100} % gespart. Ausgeben:</span><br>${btn(speedOn ? "Zeitschub ×5 beenden" : "Zeitschub ×5 starten", "speed", S.bank <= 0 && !speedOn)} ${btn("10 min vorspulen", "skip:600", S.bank < 600)} ${btn("1 h vorspulen", "skip:3600", S.bank < 3600)}`; }
+    else if (V.ret) sp.innerHTML = `<b>Eulen-Modus</b> <span class="mut">Aktiv läuft das Spiel mit ${V.prod * 100} % Tempo, abwesend mit 100 % bis ${fmtTime(V.offCap)}. Je länger du weg warst (ab 30 min), desto größer der Heimkehr-Bonus. Schau nur kurz rein, kaufe Upgrades und gehe wieder.</span>`;
+    GENS.forEach((g, i) => {
+      if (!genVisible(S, i)) return; const q = S.gens[i];
+      $("gm" + i).textContent = "×" + fmt(genMult(S, i));
+      $("ga" + i).textContent = fmt(q.amount) + " (" + q.bought + " gekauft)";
+      const bs = document.querySelector(`[data-act="b1:${i}"]`), bm = document.querySelector(`[data-act="bm:${i}"]`);
+      bs.textContent = "Kaufen " + fmt(costAt(i, q.bought)); bs.disabled = S.coins < costAt(i, q.bought);
+      const n = maxBuy(S, i); bm.textContent = "Max " + n; bm.disabled = n < 1;
+    });
+    $("tm").textContent = "Stufe " + tickLevels(S) + " (×" + fmt(tickMult(S)) + ")";
+    const tb = document.querySelector('[data-act="tick"]'); tb.textContent = "Kaufen " + fmt(tickCost(S)); tb.disabled = S.coins < tickCost(S);
+  } else if (tab === "upg") {
+    UPGRADES.forEach(u => { const b = document.querySelector(`[data-act="u:${u.id}"]`); if (b) b.disabled = S.coins < u.cost; });
+  } else if (tab === "page") {
+    const g = pageGain(S); $("pg").textContent = g > 0 ? "Gewinn: +" + g + " EF (aktuell " + fmt(S.run) + " Münzen)" : "Noch nicht verfügbar (" + fmt(S.run) + " / " + fmt(pageNeed(S)) + ")";
+    const pb = document.querySelector('[data-act="page"]'); pb.textContent = g > 0 ? "Neue Seite (+" + g + " EF)" : "Gesperrt"; pb.disabled = g < 1;
+    LEGACIES.forEach(l => { const b = document.querySelector(`[data-act="l:${l.id}"]`); if (b) b.disabled = S.ef < l.cost; });
+    $("sg").textContent = "Fortschritt: " + fmt(S.efTotal) + " / " + fmt(sealNeed(S)) + " EF · Siegel " + S.seals + " / 6";
+    const sb = document.querySelector('[data-act="seal"]'); sb.textContent = canSeal(S) ? "Chronik schreiben" : "Gesperrt"; sb.disabled = !canSeal(S);
+  } else if (tab === "menu") {
+    $("stat").innerHTML = "Spielzeit: " + fmtTime(S.time) + "<br>Bester Durchlauf: " + fmt(S.best) + " Münzen<br>Version: " + V.name + " (" + V.sub + ")";
+  }
+}
+document.addEventListener("click", e => {
+  const a = e.target.dataset && e.target.dataset.act; if (!a) return;
+  const [k, v] = a.split(":");
+  if (k === "b1") buyGen(S, +v, "one"); else if (k === "bm") buyGen(S, +v, "max");
+  else if (k === "tick") buyTick(S); else if (k === "u") buyUpg(S, v); else if (k === "l") { legacyBuy(S, v); built = ""; }
+  else if (k === "click") doClick(S); else if (k === "focus") doFocus(S);
+  else if (k === "speed") speedOn = !speedOn;
+  else if (k === "skip") { const n = +v; if (S.bank >= n) { S.bank -= n; simulate(S, n, V.prod); log("Vorgespult: " + fmtTime(n)); } }
+  else if (k === "page") { if (doPage(S)) { log("Neue Seite aufgeschlagen."); built = ""; } }
+  else if (k === "seal") { if (doSeal(S)) { log("Die Chronik trägt ein neues Siegel."); built = ""; } }
+  else if (k === "export") { $("io").value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+  else if (k === "import") { try { const o = JSON.parse(decodeURIComponent(escape(atob($("io").value.trim())))); localStorage.setItem(KEY, JSON.stringify(o)); location.reload(); } catch (err) { log("Import fehlgeschlagen."); } }
+  else if (k === "reset") { if (e.target.dataset.sure) { localStorage.removeItem(KEY); location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = "Nochmal tippen: wirklich löschen"; } }
+  render(false);
+});
+init();
+
+</script></body></html>

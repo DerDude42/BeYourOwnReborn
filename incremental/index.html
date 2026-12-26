@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chronicle Incremental · 4 Versionen</title>
+<style>
+:root{--bg:#121214;--card:#1e1e24;--acc:#4e89ae;--tx:#e1e1e6;--mut:#9a9aa2;--bd:#2c2c35}
+*{box-sizing:border-box;margin:0;padding:0;font-family:ui-monospace,Menlo,Consolas,monospace}
+body{background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5;padding:14px}
+main{max-width:760px;margin:0 auto}h1{font-size:1.2rem;margin-bottom:4px}h2{font-size:1rem;margin-bottom:4px}
+p,.mut{color:var(--mut);font-size:.85rem}.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;margin:10px 0}
+a.go{display:inline-block;margin-top:8px;padding:8px 14px;border:1px solid var(--acc);border-radius:8px;color:var(--tx);text-decoration:none}
+.sc{font-size:1.4rem;color:var(--acc);float:right}table{border-collapse:collapse;width:100%;font-size:.8rem;margin-top:6px}
+th,td{border-bottom:1px solid var(--bd);padding:4px 6px;text-align:left}th{color:var(--mut)}.scroll{overflow-x:auto}
+</style></head><body><main>
+<h1>Chronicle Incremental</h1>
+<p>Vier rein textbasierte Incremental-Versionen mit derselben Welt (Eichenfurt, Moor, Kaltgrat, Aschenruinen), acht Generator-Stufen, Zeitfluss, „Neue Seite“ (Ewiger Ruhm) und „Chronik schreiben“ (Siegel). Sie unterscheiden sich im Umgang mit Offline-Zeit. Jede Version hat einen eigenen Spielstand.</p>
+
+<div class="card"><span class="sc">7,0</span><h2>V1 · Der Wanderer (aktiv)</h2><p>Nur aktiv: Betteln per Tipp, kein Offline-Fortschritt.</p>
+<p>Stärken: klare Entscheidungen, schnelle erste Seite (24 min). Schwächen: wer nicht dauernd spielt, kommt kaum voran (2x/Tag: Siegel 3 erst nach 32 Tagen).</p><a class="go" href="v1/">Spielen</a></div>
+
+<div class="card"><span class="sc">8,0</span><h2>V2 · Der Chronist (Hybrid)</h2><p>Offline 50 % Tempo (max. 8 h), aktiv Fokus (×3 für 10 s alle 60 s).</p>
+<p>Stärken: belohnt beides, Sitzungen sind kurz und sinnvoll. Schwächen: Offline-Ressourcen werden ohne Gehilfen nicht ausgegeben (Vermächtnis „Gehilfe“ ist wichtig).</p><a class="go" href="v2/">Spielen</a></div>
+
+<div class="card"><span class="sc">7,5</span><h2>V3 · Die Sanduhr (Gesparte Sekunden)</h2><p>Offline steht die Zeit still, 25 % der Abwesenheit werden gespart (max. 12 h); ausgeben per Zeitschub ×5 oder Vorspulen.</p>
+<p>Stärken: du entscheidest, wann die Zeit läuft; Spielstand wirkt fair. Schwächen: Gelegenheitsspieler (1x/Tag) kommen fast so weit wie 2x/Tag, der Bank-Anreiz ist flach.</p><a class="go" href="v3/">Spielen</a></div>
+
+<div class="card"><span class="sc">7,0</span><h2>V4 · Die Eule (überwiegend offline)</h2><p>Offline 100 % Tempo (max. 48 h), aktiv nur 25 %. Heimkehr-Bonus ab 30 min Abwesenheit.</p>
+<p>Stärken: ideal für kurze Check-ins, gut mit Gehilfe. Schwächen: aktives Spielen lohnt kaum, weniger Interaktion, flachere Kurve.</p><a class="go" href="v4/">Spielen</a></div>
+
+<div class="card"><h2>Bot-Simulation: Zeit bis Siegel (Chronik 6 = Ende)</h2><div class="scroll"><table>
+<tr><th>Version</th><th>Dauerhaft aktiv</th><th>2x/Tag 10 min</th><th>1x/Tag 5 min</th></tr>
+<tr><td>V1 Wanderer</td><td>Siegel 6: 2 d 4 h</td><td>Siegel 3: 32 d, 6 nicht in 120 d</td><td>Siegel 2: 99 d</td></tr>
+<tr><td>V2 Chronist</td><td>2 d 4 h</td><td>24 d</td><td>58 d</td></tr>
+<tr><td>V3 Sanduhr</td><td>2 d 7 h</td><td>9 d</td><td>10 d</td></tr>
+<tr><td>V4 Eule</td><td>4 d 1 h</td><td>24 d</td><td>54 d</td></tr></table></div>
+<p>Der Bot spielt ideal; echte Spieler sind etwa 1,3–2× langsamer. V3 ist stark vom perfekten Ausgeben der Sekunden abhängig.</p></div>
+</main></body></html>
