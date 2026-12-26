@@ -451,3 +451,7 @@ footer {
 }
 .skill-btn .btn-desc { margin-top: 0; }
 .skill-btn.long-open .btn-desc { margin-top: 6px; }
+
+.res-box .res-rate { font-size: 0.75em; margin-left: 2px; }
+.res-box .res-rate.pos { color: #6fcf7f; }
+.res-box .res-rate.neg { color: #e5766b; }

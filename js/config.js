@@ -7,7 +7,7 @@ const RESOURCE_CONFIG = {
     energy: { name: "Energie", hasMax: true,  start: 5, max: 5, regenPerTick: 0.25 }, // 1 Energie alle 4 Ticks
     money:  { name: "Gold",    hasMax: true,  start: 0,  max: 20 },
     fame:   { name: "Ruhm",    hasMax: true,  start: 0, max: 20, visible: () => state.resources.fame.current > 0 }, // wird erst angezeigt, wenn Ruhm vorhanden ist
-    food:   { name: "Essen",   hasMax: true,  start: 5,  max: 20, drainPerTick: 0.05, drainFlag: "foodDrain" } // Verbrauch pro Tick, erst aktiv, wenn state.flags.foodDrain gesetzt ist
+    food:   { name: "Essen",   hasMax: true,  start: 5,  max: 20, drainPerTick: 0.05 } // Verbrauch pro Tick (läuft immer)
 };
 
 const ACTION_CONFIG = [
@@ -579,8 +579,8 @@ const UPGRADE_CONFIG = [
         id: "mind",
         name: "Geist trainieren",
         desc: "Trainiert deinen Geist. Auf Level 5 schaltet er die Meditation frei.",
-        baseCost: { money: 10 },
-        costFactor: 1.4, // Kosten: 10, 14, 20, 28, 39 Gold (bleibt unter dem Gold-Maximum von 50 mit Geldbörse)
+        baseCost: { energy: 1 },
+        costFactor: 1.4, // Kosten: 1, 2, 2, 3, 4 Energie (bleibt unter der Start-Energie von 5)
         maxLevel: 5,
         info: () => `Level ${upgradeLevel("mind")}/5`
     }

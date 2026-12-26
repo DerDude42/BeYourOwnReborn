@@ -2,7 +2,7 @@
    4. UI & UHR
    (Elemente werden einmal gebaut und danach nur noch aktualisiert)
    ================================================================= */
-const ui = { res: {}, resBox: {}, buttons: {}, rewardSpans: {} };
+const ui = { res: {}, resBox: {}, buttons: {}, rewardSpans: {}, rate: {} };
 
 function formatResMap(resMap, prefix = "") {
     return Object.entries(resMap || {}).map(([key, val]) => {
@@ -13,6 +13,21 @@ function formatResMap(resMap, prefix = "") {
 
 function setText(el, text) {
     if (el.textContent !== text) el.textContent = text;
+}
+
+// Netto-Änderung pro Tick (Regeneration + laufende Aktivitäten − Verbrauch), wie sie gameTick anwendet
+function netRate(key) {
+    let r = 0;
+    if (regenOf(key) > 0) r += regenOf(key) * ((key === "health" || key === "energy") ? regenFactor() : 1) * (key === "energy" ? regenMult() : 1);
+    if (key === "energy") r += regenFlat();
+    r -= passiveDrainOf(key);
+    for (const id of state.active) {
+        const a = activityById(id);
+        if (!a || (a.problem && a.problem()) || pausedBy(a)) continue;
+        r -= drainOf(a)[key] || 0;
+        r += (a.gain ? a.gain()[key] : 0) || 0;
+    }
+    return r;
 }
 
 function buildUI() {
@@ -27,6 +42,11 @@ function buildUI() {
         box.appendChild(valueSpan);
         resBar.appendChild(box);
         ui.res[key] = valueSpan;
+        if (key === "health" || key === "energy" || key === "food") {
+            const rs = document.createElement('span');
+            box.appendChild(rs);
+            ui.rate[key] = rs;
+        }
         ui.resBox[key] = box;
     }
 
@@ -110,6 +130,11 @@ function updateUI() {
         const current = Math.floor(state.resources[key].current + 1e-9);
         if (cfg.visible) { const show = !!cfg.visible(); if (ui.resBox[key].hidden === show) ui.resBox[key].hidden = !show; }
         setText(ui.res[key], cfg.hasMax ? `${current}/${resMax(key)}` : `${current}`);
+        if (ui.rate[key]) {
+            const r = netRate(key);
+            setText(ui.rate[key], Math.abs(r) < 1e-9 ? "" : ` (${r > 0 ? "+" : "−"}${fmt(Math.abs(r))}/T)`);
+            ui.rate[key].className = 'res-rate ' + (r > 0 ? 'pos' : 'neg');
+        }
     }
     for (const action of ACTION_CONFIG) {
         const btn = ui.buttons[action.id];
