@@ -6,7 +6,7 @@
 *{box-sizing:border-box;margin:0;padding:0;font-family:ui-monospace,Menlo,Consolas,monospace;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-size:14px;line-height:1.45}
 #app{max-width:720px;margin:0 auto;padding:12px}
-h1{font-size:1.1rem}#sub{color:var(--mut);font-size:.8rem;margin:2px 0 8px}
+h1{font-size:1.1rem}.back{display:inline-block;color:var(--mut);font-size:.8rem;text-decoration:none;margin-bottom:4px}#sub{color:var(--mut);font-size:.8rem;margin:2px 0 8px}
 #stats{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 10px;background:var(--card);border:1px solid var(--bd);border-radius:8px;position:sticky;top:0;z-index:2}
 #stats b{color:var(--acc)}
 #log{min-height:20px;font-size:.8rem;color:var(--ok);margin:6px 0}
@@ -22,7 +22,7 @@ button.b:disabled{opacity:.4}button.b:not(:disabled):active{background:var(--acc
 button.big{width:100%;padding:12px}button.warn{border-color:#a85050}
 textarea{width:100%;background:#16161b;color:var(--tx);border:1px solid var(--bd);border-radius:8px;margin-top:6px;padding:6px}
 </style></head><body><div id="app">
-<h1 id="title"></h1><div id="sub"></div><div id="stats"></div><div id="log"></div><div id="tabs"></div><div id="panel"></div></div>
+<a class="back" href="../../">← Variante wählen</a><h1 id="title"></h1><div id="sub"></div><div id="stats"></div><div id="log"></div><div id="tabs"></div><div id="panel"></div></div>
 <script>
 const V = {"id": 1, "key": "chronik-v1", "name": "Der Wanderer", "sub": "Aktiv spielen", "prod": 1, "offline": "none", "offRate": 0, "offCap": 0, "click": true, "focus": false, "focusMult": 1, "bank": false, "ret": false, "blurb": "Klassisch aktiv: Betteln per Tipp, Kaufentscheidungen im Minutentakt. Das Spiel läuft nur, solange es offen ist."};
 /* ===== Chronicle Incremental: Kern (ohne DOM, wird auch vom Bot genutzt) ===== */
